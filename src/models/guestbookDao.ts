@@ -13,7 +13,9 @@ interface Message extends RowDataPacket {
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 
 const fetchMessages = async () => {
-	const [result] = await database.query<RowDataPacket[]>('SELECT * FROM messages ORDER BY created_at DESC');
+	const [result] = await database.query<RowDataPacket[]>(
+		'SELECT id, name, message, created_at FROM messages ORDER BY created_at DESC',
+	);
 	return [...result];
 };
 
@@ -25,7 +27,7 @@ const createMessage = async (name: string, hashedPassword: string, message: stri
 		// Insert message
 		const [insertResult] = await database.query<mysql.ResultSetHeader>(
 			`INSERT INTO messages (name, password, message) VALUES (?, ?, ?)`,
-			[name, hashedPassword, message]
+			[name, hashedPassword, message],
 		);
 
 		const insertId = insertResult.insertId;
