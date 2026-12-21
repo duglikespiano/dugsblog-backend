@@ -48,12 +48,14 @@ const createMessage = async (name: string, hashedPassword: string, message: stri
 };
 
 export const getPasswordFromDB = async (messageId: number) => {
-	const [rows] = await database.query(`SELECT password FROM messages WHERE id = ?`, [messageId]);
+	// execute() = real prepared statement: the value is sent separately from the SQL,
+	// so it can never change the shape of the query.
+	const [rows] = await database.execute(`SELECT password FROM messages WHERE id = ?`, [messageId]);
 	return (rows as { password: string }[])[0]?.password;
 };
 
 const deleteMessage = async (messageId: number): Promise<ResultSetHeader> => {
-	const [result] = await database.query<ResultSetHeader>(`DELETE FROM messages WHERE id = ?`, [messageId]);
+	const [result] = await database.execute<ResultSetHeader>(`DELETE FROM messages WHERE id = ?`, [messageId]);
 	return result;
 };
 

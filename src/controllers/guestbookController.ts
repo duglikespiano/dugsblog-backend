@@ -22,7 +22,20 @@ const createMessage = async (req: Request, res: Response) => {
 
 const deleteMessage = async (req: Request, res: Response) => {
 	const { messageId, password } = req.body;
-	const queryResult = await guestbookService.deleteMessage(messageId, password);
+
+	// req.body is untrusted JSON: messageId could be an object, array, boolean, etc.
+	// Accept only a positive integer (or a string of digits) and turn it into a plain number.
+	const id = typeof messageId === 'string' && /^\d+$/.test(messageId) ? Number(messageId) : messageId;
+	if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+		res.status(400).json({ message: 'INVALID INPUT' });
+		return;
+	}
+	if (typeof password !== 'string' || password === '') {
+		res.status(400).json({ message: 'INVALID INPUT' });
+		return;
+	}
+
+	const queryResult = await guestbookService.deleteMessage(id, password);
 	if (queryResult?.affectedRows) {
 		res.status(204).json({ message: 'MESSAGE DELETED' });
 	} else {
