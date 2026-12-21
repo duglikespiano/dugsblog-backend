@@ -11,5 +11,8 @@ export const database = mysql.createPool({
 
 database
 	.getConnection()
-	.then(() => console.log('DATABASE INITIALIZED'))
+	.then((connection) => {
+		console.log('DATABASE INITIALIZED');
+		connection.release();
+	})
 	.catch((error) => console.error(error));

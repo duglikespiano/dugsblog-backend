@@ -25,7 +25,7 @@ const createMessage = async (name: string, hashedPassword: string, message: stri
 	try {
 		await connection.beginTransaction();
 		// Insert message
-		const [insertResult] = await database.query<mysql.ResultSetHeader>(
+		const [insertResult] = await connection.execute<mysql.ResultSetHeader>(
 			`INSERT INTO messages (name, password, message) VALUES (?, ?, ?)`,
 			[name, hashedPassword, message],
 		);
@@ -33,7 +33,7 @@ const createMessage = async (name: string, hashedPassword: string, message: stri
 		const insertId = insertResult.insertId;
 
 		// Select the inserted row
-		const [rows] = await database.query<Message[]>(`SELECT * FROM messages WHERE id = ?`, [insertId]);
+		const [rows] = await connection.execute<Message[]>(`SELECT * FROM messages WHERE id = ?`, [insertId]);
 
 		// Commit transaction
 		await connection.commit();
@@ -44,6 +44,9 @@ const createMessage = async (name: string, hashedPassword: string, message: stri
 		// Rollback on error
 		await connection.rollback();
 		throw error;
+	} finally {
+		// Always give the connection back to the pool, on success or failure
+		connection.release();
 	}
 };
 
