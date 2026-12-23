@@ -1,13 +1,20 @@
 import express, { ErrorRequestHandler } from 'express';
 import router from '../routes/router';
 import cors from 'cors';
+import { generalLimiter } from '../middlewares/rateLimiters';
 const app = express();
+
+// Railway puts one proxy in front of the app, so the TCP connection comes from the proxy, not the visitor.
+// Trusting exactly 1 hop makes req.ip the real visitor IP (taken from X-Forwarded-For),
+// which the rate limiters need. Don't raise this number: clients could then fake their IP.
+app.set('trust proxy', 1);
 const corsOption = {
 	origin: '*',
 	optionsSuccessStatus: 200,
 };
 
 app.use(cors(corsOption));
+app.use(generalLimiter);
 app.use(express.json());
 app.use(router);
 
