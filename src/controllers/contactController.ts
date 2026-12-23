@@ -1,21 +1,16 @@
 import { Request, Response } from 'express';
 import mailService from '../services/mailService';
+import { isNonEmptyString } from '../functions/functions';
 
 const sendContactEmail = async (req: Request, res: Response) => {
 	console.log('check');
-	const { name, email, message } = req.body;
-	const valuesArray = [name, email, message];
-	let areValuesValid = false;
+	// In Express 5, req.body is undefined when the request has no JSON body
+	const { name, email, message } = req.body ?? {};
 
-	valuesArray.forEach((value) => {
-		if (value.trim() !== '') {
-			areValuesValid = true;
-		} else {
-			areValuesValid = false;
-		}
-	});
+	// Every field must be a non-empty string (a missing or non-string field used to crash on .trim())
+	let areValuesValid = [name, email, message].every(isNonEmptyString);
 
-	if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+	if (areValuesValid && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
 		areValuesValid = false;
 	}
 

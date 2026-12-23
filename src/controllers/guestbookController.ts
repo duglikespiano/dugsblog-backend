@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import guestbookService from '../services/guestbookService';
-import { hashPassword } from '../functions/functions';
+import { hashPassword, isNonEmptyString } from '../functions/functions';
 import mailService from '../services/mailService';
 
 const fetchMessages = async (req: Request, res: Response) => {
@@ -9,7 +9,13 @@ const fetchMessages = async (req: Request, res: Response) => {
 };
 
 const createMessage = async (req: Request, res: Response) => {
-	const { name, password, message } = req.body;
+	// In Express 5, req.body is undefined when the request has no JSON body
+	const { name, password, message } = req.body ?? {};
+	if (!isNonEmptyString(name) || !isNonEmptyString(password) || !isNonEmptyString(message)) {
+		res.status(400).json({ message: 'INVALID INPUT' });
+		return;
+	}
+
 	const hashedPassword = await hashPassword(password);
 	const queryResult = await guestbookService.createMessage(name, hashedPassword, message);
 	if ('id' in queryResult) {
@@ -21,7 +27,7 @@ const createMessage = async (req: Request, res: Response) => {
 };
 
 const deleteMessage = async (req: Request, res: Response) => {
-	const { messageId, password } = req.body;
+	const { messageId, password } = req.body ?? {};
 
 	// req.body is untrusted JSON: messageId could be an object, array, boolean, etc.
 	// Accept only a positive integer (or a string of digits) and turn it into a plain number.
